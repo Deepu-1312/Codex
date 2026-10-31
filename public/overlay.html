@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, initial-scale=1">
+  <meta name="theme-color" content="transparent">
+  <title>Shared World — Castle Siege</title>
+  <link rel="stylesheet" href="/overlay.css">
+</head>
+<body>
+  <main class="arena compact" id="arena" aria-label="Shared World Castle Siege overlay">
+    <header class="full-header">
+      <div class="brand"><span class="brand-mark">✦</span><div><strong>SHARED WORLD</strong><small>CASTLE SIEGE</small></div></div>
+      <div class="round-pill">ROUND <b id="round-full">01</b></div>
+      <div class="timer-wrap"><span>TIME REMAINING</span><strong id="timer-full">03:00</strong></div>
+    </header>
+
+    <section class="battlefield" id="battlefield">
+      <article class="kingdom kingdom-a" id="kingdom-A">
+        <div class="kingdom-heading"><span class="sigil">☀</span><div><small>CHANNEL A</small><h1 id="name-A">GOLDEN KEEP</h1></div></div>
+        <div class="castle-scene" id="scene-A">
+          <div class="sparkles">✦　·　✧　·　✦</div>
+          <svg class="castle-art gold-castle" id="castle-A" viewBox="0 0 260 230" aria-hidden="true">
+            <defs><linearGradient id="goldStone" x2="0" y2="1"><stop stop-color="#fff0b8"/><stop offset=".48" stop-color="#d99b39"/><stop offset="1" stop-color="#80521e"/></linearGradient></defs>
+            <path class="castle-shadow" d="M28 210h204v12H28z"/><path class="stone" fill="url(#goldStone)" d="M55 204V92h31V59h35v33h28V59h35v33h21v112z"/>
+            <path class="stone-light" d="M55 93h31v18H55zm66 0h28v18h-28zm63 0h21v18h-21z"/>
+            <path class="stone-dark" d="M83 204v-54a23 23 0 0 1 46 0v54zm69 0v-40a19 19 0 0 1 38 0v40z"/>
+            <path class="window" d="M96 120v27h14v-27zm63 0v27h14v-27z"/>
+            <path class="flagpole" d="M102 60V24"/><path class="flag" d="M102 25h40l-11 13 11 13h-40z"/>
+            <path class="cracks" d="m75 112 11 11-8 9 14 12m75-27-9 12 11 7-10 13m-52 25-10 8 7 12m38-19-5 11 9 8"/>
+          </svg>
+          <div class="ground"></div><div class="action-label" id="action-A"></div><div class="float-number" id="float-A"></div><div class="repair-sparkle" id="spark-A">✦</div>
+        </div>
+        <div class="hp-row"><span>CASTLE HP</span><b id="hptext-A">100 / 100</b></div><div class="hp-track"><div id="hp-A" class="hp-fill"></div></div>
+        <div class="champions"><span>TOP CHAMPIONS</span><b id="leaders-A">—</b></div>
+        <div class="chat-hint"><kbd>!build</kbd> REPAIR <i>·</i><kbd>!attack</kbd> STRIKE</div>
+      </article>
+
+      <div class="match-center">
+        <div class="compact-clock"><span>ROUND <b id="round-compact">01</b></span><strong id="timer-compact">03:00</strong></div>
+        <div class="versus"><span>✦</span> VS <span>✦</span></div>
+        <section class="action-feed" aria-live="polite"><header><i></i> BATTLE FEED</header><ol id="feed"></ol></section>
+      </div>
+
+      <article class="kingdom kingdom-b" id="kingdom-B">
+        <div class="kingdom-heading"><span class="sigil">☾</span><div><small>CHANNEL B</small><h1 id="name-B">FROSTHOLD</h1></div></div>
+        <div class="castle-scene" id="scene-B">
+          <div class="sparkles">✦　·　✧　·　✦</div>
+          <svg class="castle-art blue-castle" id="castle-B" viewBox="0 0 260 230" aria-hidden="true">
+            <defs><linearGradient id="blueStone" x2="0" y2="1"><stop stop-color="#d6f5ff"/><stop offset=".48" stop-color="#61b5e8"/><stop offset="1" stop-color="#275783"/></linearGradient></defs>
+            <path class="castle-shadow" d="M28 210h204v12H28z"/><path class="stone" fill="url(#blueStone)" d="M49 204V111h36V72h30v39h15V51h36v60h17V84h31v120z"/>
+            <path class="stone-light" d="M49 111h36v16H49zm66 0h15v16h-15zm51 0h17v16h-17zm48-11h31v16h-31z"/>
+            <path class="stone-dark" d="M78 204v-43a19 19 0 0 1 38 0v43zm75 0v-54a22 22 0 0 1 44 0v54z"/>
+            <path class="window" d="M60 139v23h12v-23zm66-69v25h12V70zm82 40v26h13v-26z"/>
+            <path class="flagpole" d="M164 52V16"/><path class="flag" d="M164 17h41l-12 13 12 12h-41z"/>
+            <path class="cracks" d="m65 133 12 10-7 11 13 10m66-62 9 10-10 12 12 8m27 27-11 10 8 12-11 9m-81-1-7 11 10 9"/>
+          </svg>
+          <div class="ground"></div><div class="action-label" id="action-B"></div><div class="float-number" id="float-B"></div><div class="repair-sparkle" id="spark-B">✦</div>
+        </div>
+        <div class="hp-row"><span>CASTLE HP</span><b id="hptext-B">100 / 100</b></div><div class="hp-track"><div id="hp-B" class="hp-fill"></div></div>
+        <div class="champions"><span>TOP CHAMPIONS</span><b id="leaders-B">—</b></div>
+        <div class="chat-hint"><kbd>!build</kbd> REPAIR <i>·</i><kbd>!attack</kbd> STRIKE</div>
+      </article>
+    </section>
+
+    <div class="tension" id="tension"><span>⚠</span> LAST STAND <b id="tension-time">20</b> SECONDS <span>⚠</span></div>
+    <div class="connection" id="connection"><i></i><span>CONNECTING TO SHARED WORLD</span></div>
+    <section id="winner" class="winner-screen" hidden>
+      <div class="winner-card"><div class="crown">♛</div><small>THE SIEGE IS OVER</small><h2 id="winner-title">GOLDEN KEEP WINS!</h2>
+        <div class="boards"><div><b>TOP CHAMPIONS · A</b><ol id="board-A"></ol></div><div><b>TOP CHAMPIONS · B</b><ol id="board-B"></ol></div></div>
+        <span class="next-round">NEXT ROUND BEGINNING SOON…</span>
+      </div>
+    </section>
+  </main>
+  <script src="/overlay.js"></script>
+</body>
+</html>
