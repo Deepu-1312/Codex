@@ -10,7 +10,7 @@ One live castle battle shared by two Twitch chats. Viewers type `!build` to rest
 
 ## Run locally
 
-1. Copy `.env.example` to `.env` and fill in the Twitch app client ID, secret, and both numeric broadcaster user IDs. The `.env` file is ignored by Git.
+1. Copy `.env.example` to `.env` and fill in the Twitch app client ID and secret, plus `TWITCH_CHANNEL_A_LOGIN` and `TWITCH_CHANNEL_B_LOGIN` with the channels' Twitch login names (without `@`). Numeric `TWITCH_CHANNEL_A_ID` and `TWITCH_CHANNEL_B_ID` values are optional overrides. The `.env` file is ignored by Git.
 2. In the Twitch developer console, add `http://localhost:3001/callback` as an OAuth redirect URL.
 3. Install and authorize:
 
@@ -28,7 +28,7 @@ One live castle battle shared by two Twitch chats. Viewers type `!build` to rest
 
 5. Open `http://localhost:3000/overlay`. Both streamers can use the same URL when the server is deployed and publicly reachable.
 
-The app uses Twitch EventSub WebSocket at `wss://eventsub.wss.twitch.tv/ws`. After the welcome frame it creates a `channel.chat.message` subscription for each broadcaster through `POST https://api.twitch.tv/helix/eventsub/subscriptions`, using the user ID returned for the token owner. Keepalive silence is timed out, reconnect migration URLs are followed as supplied, and ordinary disconnects reconnect and recreate the two subscriptions. See Twitch's [WebSocket handling guide](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/), [chat subscription requirements](https://dev.twitch.tv/docs/chat/authenticating/), and [authorization code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/).
+The app uses Twitch EventSub WebSocket at `wss://eventsub.wss.twitch.tv/ws`. On startup, after the user token is available, it calls Twitch Helix Get Users (`GET https://api.twitch.tv/helix/users?login=...`) with that token to resolve any configured broadcaster logins to numeric user IDs. A configured numeric ID overrides its matching login. It then creates a `channel.chat.message` subscription for each broadcaster through `POST https://api.twitch.tv/helix/eventsub/subscriptions`, using the user ID returned for the token owner. Keepalive silence is timed out, reconnect migration URLs are followed as supplied, and ordinary disconnects reconnect and recreate the two subscriptions. See Twitch's [Get Users reference](https://dev.twitch.tv/docs/api/reference/#get-users), [WebSocket handling guide](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/), [chat subscription requirements](https://dev.twitch.tv/docs/chat/authenticating/), and [authorization code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/).
 
 ## Test and simulate
 

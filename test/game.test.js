@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCommand, createGame, leaderboard, startNextRound, tick, COOLDOWN_MS } from '../src/game.js';
+import { applyCommand, createGame, leaderboard, snapshot, startNextRound, tick, COOLDOWN_MS, ROUND_MS } from '../src/game.js';
 
 function setup() { let time = 1000; return { game: createGame({ now: () => time }), advance(ms) { time += ms; } }; }
 
@@ -39,6 +39,15 @@ test('castle destruction ends round and next round resets state', () => {
   assert.equal(startNextRound(game), true);
   assert.equal(game.round, 2);
   assert.equal(game.kingdoms.B.hp, 100);
+  assert.equal(snapshot(game).remainingMs, ROUND_MS);
+});
+
+test('playing countdown stays above zero until the server ends the round', () => {
+  let time = 1000;
+  const game = createGame({ now: () => time });
+  time += ROUND_MS;
+  assert.equal(game.phase, 'playing');
+  assert.equal(snapshot(game).remainingMs, 1000);
 });
 
 test('timeout picks the castle with more HP; leaderboard is sorted', () => {

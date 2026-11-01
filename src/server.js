@@ -34,7 +34,7 @@ const server = http.createServer(async (request, response) => {
   const asset = url.pathname === '/overlay' || url.pathname === '/overlay/' ? 'overlay.html'
     : url.pathname === '/overlay.css' ? 'overlay.css' : url.pathname === '/overlay.js' ? 'overlay.js' : null;
   if (asset) {
-    try { const body = await readFile(path.join(publicDir, asset)); response.writeHead(200, { 'Content-Type': asset.endsWith('.html') ? 'text/html; charset=utf-8' : asset.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8' }); response.end(body); }
+    try { const body = await readFile(path.join(publicDir, asset)); response.writeHead(200, { 'Content-Type': asset.endsWith('.html') ? 'text/html; charset=utf-8' : asset.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }); response.end(body); }
     catch { response.writeHead(404); response.end('Not found'); }
     return;
   }

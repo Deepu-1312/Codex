@@ -38,7 +38,7 @@ export function snapshot(game) {
     phase: game.phase,
     winner: game.winner,
     endsAt: game.roundEndsAt,
-    remainingMs: Math.max(0, game.roundEndsAt - now),
+    remainingMs: Math.max(game.phase === 'playing' ? 1000 : 0, game.roundEndsAt - now),
     lastAction: game.lastAction,
     actions: game.actions.slice(-5),
     kingdoms: Object.fromEntries(['A', 'B'].map((side) => [side, {

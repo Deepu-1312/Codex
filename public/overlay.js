@@ -29,15 +29,15 @@
     }
     for (const action of recent.slice(0, 5)) {
       const line = document.createElement('li');
-      line.className = action.command;
+      line.className = `${action.command} side-${action.side}`;
       const icon = document.createElement('span');
       icon.className = 'feed-icon';
       icon.textContent = action.command === 'attack' ? '⚔' : '✦';
       const text = document.createElement('span');
       const target = state.kingdoms[action.targetSide]?.name || `Kingdom ${action.targetSide}`;
       text.textContent = action.command === 'attack'
-        ? `${action.userName} attacked ${target} · −${action.amount} HP`
-        : `${action.userName} repaired ${target} · +${action.amount} HP`;
+        ? `${action.userName} → ${target} · −${action.amount} HP`
+        : `${action.userName} repaired · +${action.amount} HP`;
       line.append(icon, text);
       feed.append(line);
     }
@@ -105,8 +105,11 @@
     projectile.setAttribute('aria-hidden', 'true');
     projectile.textContent = '➤';
     battlefield.append(projectile);
-    const from = $(`castle-${fromSide}`).getBoundingClientRect();
-    const to = $(`castle-${toSide}`).getBoundingClientRect();
+    const fromCastle = $(`castle-${fromSide}`);
+    const toCastle = $(`castle-${toSide}`);
+    if (!fromCastle || !toCastle) { projectile.remove(); return; }
+    const from = fromCastle.getBoundingClientRect();
+    const to = toCastle.getBoundingClientRect();
     const field = battlefield.getBoundingClientRect();
     const start = { left: from.left + from.width / 2 - field.left - 10, top: from.top + from.height / 2 - field.top - 12 };
     const finish = { left: to.left + to.width / 2 - field.left - 10, top: to.top + to.height / 2 - field.top - 12 };
@@ -119,6 +122,8 @@
       { left: `${finish.left}px`, top: `${finish.top}px`, opacity: 0, transform: `${fromSide === 'B' ? 'rotate(180deg) ' : ''}scale(.7)` },
     ], { duration: 680, easing: 'cubic-bezier(.22,.7,.2,1)' });
     animation.onfinish = () => projectile.remove();
+    animation.oncancel = () => projectile.remove();
+    window.setTimeout(() => projectile.remove(), 900);
   }
 
   function render(next) {
@@ -187,7 +192,7 @@
 
   setInterval(() => {
     if (state?.phase !== 'playing') return;
-    state = { ...state, remainingMs: Math.max(0, state.remainingMs - 1000) };
+    state = { ...state, remainingMs: Math.max(1000, state.remainingMs - 1000) };
     const seconds = Math.ceil(state.remainingMs / 1000);
     const time = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
     $('timer-compact').textContent = time;

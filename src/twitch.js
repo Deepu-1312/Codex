@@ -4,9 +4,44 @@ const EVENTSUB_URL = 'wss://eventsub.wss.twitch.tv/ws';
 const SUBSCRIPTIONS_URL = 'https://api.twitch.tv/helix/eventsub/subscriptions';
 const USERS_URL = 'https://api.twitch.tv/helix/users';
 
+/** Resolve configured broadcaster logins with the authorized user's Helix token.
+ * Explicit numeric IDs take precedence over logins, independently per channel.
+ */
+export async function resolveChannelIds(env, apiFetch) {
+  const ids = {
+    A: env.TWITCH_CHANNEL_A_ID?.trim(),
+    B: env.TWITCH_CHANNEL_B_ID?.trim(),
+  };
+  const logins = {
+    A: env.TWITCH_CHANNEL_A_LOGIN?.trim().replace(/^@/, ''),
+    B: env.TWITCH_CHANNEL_B_LOGIN?.trim().replace(/^@/, ''),
+  };
+  const needsLookup = ['A', 'B'].filter((side) => !ids[side] && logins[side]);
+  const missing = ['A', 'B'].filter((side) => !ids[side] && !logins[side]);
+  if (missing.length) {
+    const variables = missing.map((side) => `TWITCH_CHANNEL_${side}_LOGIN or TWITCH_CHANNEL_${side}_ID`).join(' and ');
+    throw new Error(`Configure ${variables}.`);
+  }
+  if (!needsLookup.length) return ids;
+
+  const url = new URL(USERS_URL);
+  for (const side of needsLookup) url.searchParams.append('login', logins[side]);
+  const response = await apiFetch(url);
+  if (!response.ok) throw new Error(`Twitch Get Users lookup failed (${response.status}); check the channel logins and token.`);
+  const users = (await response.json()).data || [];
+  const byLogin = new Map(users.map((entry) => [String(entry.login).toLowerCase(), String(entry.id)]));
+  for (const side of needsLookup) {
+    ids[side] = byLogin.get(logins[side].toLowerCase());
+    if (!ids[side]) throw new Error(`Twitch channel login "${logins[side]}" was not found. Check TWITCH_CHANNEL_${side}_LOGIN.`);
+  }
+  return ids;
+}
+
 export async function startTwitch({ env, onChat, logger = console }) {
   let token = env.TWITCH_USER_TOKEN?.replace(/^oauth:/, '');
-  if (!env.TWITCH_CLIENT_ID || !token || !env.TWITCH_CHANNEL_A_ID || !env.TWITCH_CHANNEL_B_ID) {
+  const hasChannelA = env.TWITCH_CHANNEL_A_ID?.trim() || env.TWITCH_CHANNEL_A_LOGIN?.trim();
+  const hasChannelB = env.TWITCH_CHANNEL_B_ID?.trim() || env.TWITCH_CHANNEL_B_LOGIN?.trim();
+  if (!env.TWITCH_CLIENT_ID || !token || !hasChannelA || !hasChannelB) {
     logger.warn('Twitch EventSub is not configured; running without Twitch chat.');
     return { close() {} };
   }
@@ -41,13 +76,15 @@ export async function startTwitch({ env, onChat, logger = console }) {
   const user = (await userResponse.json()).data?.[0];
   if (!user) throw new Error('Twitch did not return the user associated with this token.');
 
+  const channelIds = await resolveChannelIds(env, apiFetch);
+
   let active;
   let stopped = false;
   const seenMessages = new Map();
   let retryTimer;
 
   async function subscribe(sessionId) {
-    for (const broadcasterId of [env.TWITCH_CHANNEL_A_ID, env.TWITCH_CHANNEL_B_ID]) {
+    for (const broadcasterId of [channelIds.A, channelIds.B]) {
       const response = await apiFetch(SUBSCRIPTIONS_URL, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -101,8 +138,8 @@ export async function startTwitch({ env, onChat, logger = console }) {
         if (seenMessages.has(messageId)) return;
         seenMessages.set(messageId, Date.now());
         if (seenMessages.size > 2000) seenMessages.delete(seenMessages.keys().next().value);
-        const side = event.broadcaster_user_id === env.TWITCH_CHANNEL_A_ID ? 'A'
-          : event.broadcaster_user_id === env.TWITCH_CHANNEL_B_ID ? 'B' : null;
+        const side = event.broadcaster_user_id === channelIds.A ? 'A'
+          : event.broadcaster_user_id === channelIds.B ? 'B' : null;
         if (side) onChat({ side, userId: event.chatter_user_id, userName: event.chatter_user_name, message: event.message?.text || '' });
       } else if (metadata.message_type === 'revocation') {
         logger.error(`EventSub subscription revoked: ${payload.subscription?.status}`);
