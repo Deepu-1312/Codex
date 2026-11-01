@@ -64,6 +64,7 @@
   function showAction(action) {
     const targetSide = action.targetSide;
     const panel = $(`kingdom-${targetSide}`);
+    const scene = $(`scene-${targetSide}`);
     const label = $(`action-${targetSide}`);
     const amount = $(`float-${targetSide}`);
     panel.classList.remove('hit', 'building');
@@ -73,6 +74,9 @@
 
     if (action.command === 'attack') {
       panel.classList.add('hit');
+      scene.classList.remove('hit-flash');
+      void scene.offsetWidth;
+      scene.classList.add('hit-flash');
       label.textContent = `⚔ HIT · −${action.amount} HP`;
       label.style.color = '#ffb0a1';
       amount.textContent = `−${action.amount} HP`;
@@ -96,14 +100,22 @@
     void label.offsetWidth;
     label.classList.add('show');
     clearTimeout(actionTimers.get(targetSide));
-    actionTimers.set(targetSide, window.setTimeout(() => panel.classList.remove('hit', 'building'), 750));
+    actionTimers.set(targetSide, window.setTimeout(() => {
+      panel.classList.remove('hit', 'building');
+      scene.classList.remove('hit-flash');
+      label.classList.remove('show');
+      amount.classList.remove('show');
+      label.textContent = '';
+      amount.textContent = '';
+      $(`spark-${targetSide}`).classList.remove('show');
+    }, 1500));
   }
 
   function flyProjectile(fromSide, toSide) {
     const projectile = document.createElement('div');
     projectile.className = 'projectile active';
     projectile.setAttribute('aria-hidden', 'true');
-    projectile.textContent = '➤';
+    projectile.textContent = '✹';
     battlefield.append(projectile);
     const fromCastle = $(`castle-${fromSide}`);
     const toCastle = $(`castle-${toSide}`);
@@ -116,6 +128,16 @@
     projectile.style.left = `${start.left}px`;
     projectile.style.top = `${start.top}px`;
     projectile.style.transform = fromSide === 'B' ? 'rotate(180deg)' : '';
+    if (typeof projectile.animate !== 'function') {
+      projectile.style.transition = 'left 680ms cubic-bezier(.22,.7,.2,1), top 680ms cubic-bezier(.22,.7,.2,1), opacity 680ms';
+      requestAnimationFrame(() => {
+        projectile.style.left = `${finish.left}px`;
+        projectile.style.top = `${finish.top}px`;
+        projectile.style.opacity = '0';
+      });
+      window.setTimeout(() => projectile.remove(), 760);
+      return;
+    }
     const animation = projectile.animate([
       { left: `${start.left}px`, top: `${start.top}px`, opacity: 0, transform: `${fromSide === 'B' ? 'rotate(180deg) ' : ''}scale(.55)` },
       { left: `${(start.left + finish.left) / 2}px`, top: `${Math.min(start.top, finish.top) - 24}px`, opacity: 1, transform: `${fromSide === 'B' ? 'rotate(180deg) ' : ''}scale(1.15)`, offset: .55 },
@@ -165,6 +187,19 @@
     winner.hidden = next.phase !== 'winner';
     if (!winner.hidden) {
       $('winner-title').textContent = next.winner === 'draw' ? 'THE KINGDOMS DRAW!' : `${next.kingdoms[next.winner].name.toUpperCase()} WINS!`;
+    }
+    const recap = $('recap');
+    recap.hidden = next.phase !== 'recap';
+    if (!recap.hidden) {
+      const details = next.recap || {};
+      $('recap-channel-A').textContent = `${next.kingdoms.A.name} CHAMPION`;
+      $('recap-channel-B').textContent = `${next.kingdoms.B.name} CHAMPION`;
+      $('recap-top-A').textContent = details.topChatters?.A?.name || 'No actions this round';
+      $('recap-top-B').textContent = details.topChatters?.B?.name || 'No actions this round';
+      const rival = details.rival;
+      $('recap-rival').textContent = rival
+        ? `${rival.names.join(' & ')} · ${rival.damage} damage`
+        : details.winner === 'draw' ? 'No rival · the round was a draw' : 'No rival this round';
     }
   }
 

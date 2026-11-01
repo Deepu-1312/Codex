@@ -13,8 +13,10 @@ export function createGame({ now = Date.now, onChange = () => {}, channelNames =
     roundEndsAt: now() + ROUND_MS,
     phase: 'playing',
     winner: null,
+    recap: null,
     lastAction: null,
     actions: [],
+    damageDealt: { A: {}, B: {} },
     channelNames: names,
     kingdoms: { A: freshKingdom(names.A), B: freshKingdom(names.B) },
     cooldowns: new Map(),
@@ -31,12 +33,41 @@ export function leaderboard(game, side, limit = 3) {
     .slice(0, limit);
 }
 
+export function getRivalOfRound(game) {
+  if (!game.winner || game.winner === 'draw') return null;
+  const attackingSide = game.winner === 'A' ? 'B' : 'A';
+  const totals = Object.entries(game.damageDealt?.[attackingSide] || {}).filter(([, amount]) => amount > 0);
+  if (!totals.length) return null;
+  const maxDamage = Math.max(...totals.map(([, amount]) => amount));
+  return {
+    side: attackingSide,
+    names: totals.filter(([, amount]) => amount === maxDamage).map(([name]) => name).sort((a, b) => a.localeCompare(b)),
+    damage: maxDamage,
+  };
+}
+
+export function createRoundRecap(game) {
+  return {
+    winner: game.winner,
+    topChatters: Object.fromEntries(['A', 'B'].map((side) => [side, leaderboard(game, side, 1)[0] || null])),
+    rival: getRivalOfRound(game),
+  };
+}
+
+export function startRecap(game) {
+  if (game.phase !== 'winner') return false;
+  game.phase = 'recap';
+  game.onChange(snapshot(game));
+  return true;
+}
+
 export function snapshot(game) {
   const now = game.now();
   return {
     round: game.round,
     phase: game.phase,
     winner: game.winner,
+    recap: game.recap,
     endsAt: game.roundEndsAt,
     remainingMs: Math.max(game.phase === 'playing' ? 1000 : 0, game.roundEndsAt - now),
     lastAction: game.lastAction,
@@ -67,6 +98,11 @@ export function applyCommand(game, { side, userId, userName, message }) {
   target.hp = command === '!build'
     ? Math.min(STARTING_HP, target.hp + BUILD_AMOUNT)
     : Math.max(0, target.hp - ATTACK_AMOUNT);
+  if (command === '!attack') {
+    const damageLog = game.damageDealt[side];
+    const playerName = userName || identity;
+    damageLog[playerName] = (damageLog[playerName] || 0) + Math.abs(target.hp - before);
+  }
   const ownScore = game.kingdoms[side].score;
   ownScore[userName || identity] = (ownScore[userName || identity] ?? 0) + 1;
   game.cooldowns.set(key, now + COOLDOWN_MS);
@@ -90,16 +126,19 @@ export function tick(game) {
 function finishRound(game, winner) {
   game.phase = 'winner';
   game.winner = winner;
+  game.recap = createRoundRecap(game);
 }
 
 export function startNextRound(game) {
-  if (game.phase !== 'winner') return false;
+  if (game.phase !== 'winner' && game.phase !== 'recap') return false;
   game.round += 1;
   game.phase = 'playing';
   game.winner = null;
+  game.recap = null;
   game.roundEndsAt = game.now() + ROUND_MS;
   game.lastAction = null;
   game.actions = [];
+  game.damageDealt = { A: {}, B: {} };
   game.cooldowns.clear();
   game.kingdoms = { A: freshKingdom(game.channelNames.A), B: freshKingdom(game.channelNames.B) };
   game.onChange(snapshot(game));

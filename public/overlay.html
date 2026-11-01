@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=1920, initial-scale=1">
   <meta name="theme-color" content="transparent">
   <title>Shared World — Castle Siege</title>
-  <link rel="stylesheet" href="/overlay.css?v=shared-world-compact-3">
+  <link rel="stylesheet" href="/overlay.css?v=shared-world-recap-1">
 </head>
 <body>
   <main class="arena compact" id="arena" aria-label="Shared World Castle Siege overlay">
@@ -71,7 +71,19 @@
         <span class="next-round">NEXT ROUND BEGINNING SOON…</span>
       </div>
     </section>
+    <section id="recap" class="recap-screen" hidden aria-live="polite">
+      <article class="recap-card">
+        <span class="recap-kicker">THE NEXT SIEGE IS NEAR</span>
+        <h2>ROUND RECAP</h2>
+        <div class="recap-champions">
+          <div class="recap-champion recap-a"><span id="recap-channel-A">CHANNEL A CHAMPION</span><strong id="recap-top-A">—</strong></div>
+          <div class="recap-champion recap-b"><span id="recap-channel-B">CHANNEL B CHAMPION</span><strong id="recap-top-B">—</strong></div>
+        </div>
+        <p class="recap-rival-line"><b>RIVAL OF THE ROUND</b><strong id="recap-rival">No rival this round</strong></p>
+        <p class="recap-follow">Follow the other channel to join the next round</p>
+      </article>
+    </section>
   </main>
-  <script src="/overlay.js?v=shared-world-compact-3"></script>
+  <script src="/overlay.js?v=shared-world-recap-1"></script>
 </body>
 </html>

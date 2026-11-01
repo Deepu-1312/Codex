@@ -55,3 +55,40 @@ html,body{width:100vw;height:100vh;min-width:0;min-height:0}
 .arena:not(.full) .action-feed li{display:flex;align-items:flex-start;width:100%;max-width:100%;min-width:0;gap:7px;white-space:normal;word-break:normal;overflow-wrap:break-word;overflow:visible;text-overflow:clip;line-height:1.16}
 .arena:not(.full) .action-feed .feed-icon{flex:0 0 18px;width:18px}
 .arena:not(.full) .action-feed li>span:last-child{display:block;flex:1 1 0%;width:auto;min-width:0;white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.16}
+
+/* Keep compact HUD labels safely inset from their card borders. */
+.arena:not(.full) .kingdom{padding-bottom:18px}
+.arena:not(.full) .chat-hint{padding-bottom:4px}
+.arena:not(.full) .connection{right:22px;bottom:228px}
+
+/* A punchier bolt and destination burst stay readable at stream scale. */
+.projectile{font-size:42px;color:#fff7c3;text-shadow:0 0 7px #fff,0 0 16px #ff643e,0 0 30px #ffd46f;filter:drop-shadow(0 0 7px #ffb348)}
+.projectile:after{width:82px;height:7px;right:25px;top:19px;background:linear-gradient(90deg,transparent,#ff554e 52%,#fff2b0);filter:blur(1.3px)}
+.castle-scene.hit-flash:after{content:'✹';position:absolute;z-index:5;left:50%;top:44%;transform:translate(-50%,-50%);color:#fff4ce;font-size:42px;line-height:1;text-shadow:0 0 8px #fff,0 0 18px #ff593e,0 0 32px #ffb346;pointer-events:none;animation:impact-flash .52s ease-out both}
+.kingdom.hit{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes impact-flash{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(-25deg)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.2) rotate(12deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(.65) rotate(35deg)}}
+
+.recap-screen{position:absolute;inset:0;z-index:11;display:grid;place-items:center;pointer-events:none}
+.recap-screen[hidden]{display:none}
+.recap-card{width:min(780px,calc(100vw - 48px));padding:34px 42px 30px;text-align:center;border:1px solid #88cfff88;border-radius:24px;background:linear-gradient(145deg,#171725f7,#0d1320f9);box-shadow:0 12px 70px #000b,0 0 34px #63bfff30}
+.recap-kicker{font:700 13px var(--mono);letter-spacing:.22em;color:var(--blue)}
+.recap-card h2{margin:8px 0 19px;font-size:34px;letter-spacing:.12em;color:var(--ink)}
+.recap-champions{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.recap-champion{min-width:0;padding:14px 17px;border:1px solid #ffffff24;border-radius:14px;background:#ffffff08;text-align:left}
+.recap-champion span,.recap-rival-line b{display:block;color:var(--muted);font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.recap-champion strong{display:block;margin-top:7px;overflow-wrap:anywhere;color:var(--ink);font-size:21px}
+.recap-a{border-color:#f5c66b77}.recap-a span{color:var(--gold)}.recap-b{border-color:#75c8ff77}.recap-b span{color:var(--blue)}
+.recap-rival-line{margin:16px 0 0}.recap-rival-line strong{display:block;margin-top:5px;color:#ffd47e;font-size:17px;overflow-wrap:anywhere}
+.recap-follow{margin:19px 0 0;padding-top:13px;border-top:1px solid #ffffff1a;color:#cbd2e1;font:700 12px var(--mono);letter-spacing:.04em}
+.arena:not(.full) .recap-screen{inset:auto;left:50%;bottom:0;width:min(520px,100vw);height:220px;display:block;transform:translateX(-50%)}
+.arena:not(.full) .recap-screen[hidden]{display:none}
+.arena:not(.full) .recap-card{width:100%;height:100%;padding:12px 16px;border-radius:17px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.arena:not(.full) .recap-kicker{font-size:9px}
+.arena:not(.full) .recap-card h2{font-size:22px;margin:3px 0 6px}
+.arena:not(.full) .recap-champions{gap:6px}
+.arena:not(.full) .recap-champion{padding:7px 9px;border-radius:10px}
+.arena:not(.full) .recap-champion span,.arena:not(.full) .recap-rival-line b{font-size:8px;letter-spacing:.07em}
+.arena:not(.full) .recap-champion strong{margin-top:4px;font-size:13px}
+.arena:not(.full) .recap-rival-line{margin:6px 0 0}
+.arena:not(.full) .recap-rival-line strong{margin-top:3px;font-size:12px}
+.arena:not(.full) .recap-follow{margin:8px 0 0;padding-top:7px;font-size:8px;letter-spacing:0}

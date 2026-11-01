@@ -1,42 +1,129 @@
 # Shared World: Castle Siege
 
-One live castle battle shared by two Twitch chats. Viewers type `!build` to restore their own channel's castle or `!attack` to damage the other kingdom. Each chatter has a three-second cooldown. A round lasts up to three minutes; a destroyed castle ends it early. After a winner screen and both top-three leaderboards, the next round starts automatically.
+**Shared World** turns two separate Twitch streams into one shared, live game: both audiences act on the same Castle Siege round, and both streamers see the same real-time battlefield in OBS. It gives small channels a way to create a shared event and discoverable moment together even when neither chat alone is large enough to sustain a game, while keeping the rules simple enough for viewers to join immediately.
 
-## Requirements
+## Try it live
 
-- Node.js 20 or newer
-- A Twitch developer application
-- One Twitch account authorized with `user:read:chat` to read chat in both channels
+- [Open the live overlay](https://codex-cq2l.onrender.com/overlay)
+- [Channel A: nandukondreddy](https://twitch.tv/nandukondreddy)
+- [Channel B: deepu447](https://twitch.tv/deepu447)
+
+## A match between two small channels
+
+Imagine two small streamers, one building a cozy strategy stream and the other playing an action game. They load the same Shared World overlay. Viewers in Channel A type `!build` to repair their gold castle or `!attack` to fire at Channel B's blue castle; viewers in Channel B do the reverse. Every accepted action updates one server-held game, so both streamers see the same HP, timer, effects, feed, and leaderboard. After a castle falls (or three minutes pass), the winner and round recap celebrate the top contributors before a fresh round begins.
+
+## Features
+
+- Two-channel Castle Siege with `!build`, `!attack`, and a three-second per-chatter cooldown.
+- Three-minute rounds, automatic winner and recap screens, and automatic restart.
+- Shared state broadcast live to every connected overlay.
+- Twitch chat input through EventSub WebSocket subscriptions for both broadcasters.
+- Transparent OBS overlay with compact bottom-bar and full battlefield layouts, differentiated castles, HP cracks, projectile/impact effects, live action feed, and top-three boards.
+- Last-five-action feed, live top-three chatter boards, and a low-time tension banner.
+- Demo mode with generated chatters, plus a development-only `/simulate` endpoint.
+- OAuth authorization-code helper that saves the user access and refresh tokens to local `.env`.
+- Login-based broadcaster ID lookup; numeric IDs can be provided as per-channel overrides.
+
+## Architecture
+
+```text
+Twitch chat (Channel A) ─┐
+                         ├─ EventSub WebSocket ─> Node.js game server ─> overlay WebSocket (/ws) ─> OBS browser sources
+Twitch chat (Channel B) ─┘                            │                         │
+                                                      ├─ /overlay              └─ same live state for both streams
+                                                      ├─ /simulate (dev only)
+                                                      └─ in-memory game state
+```
+
+The server resolves configured channel logins through Twitch Helix Get Users, then creates one `channel.chat.message` subscription per channel. It handles EventSub keepalive timeouts and reconnect/migration. See Twitch's [Get Users](https://dev.twitch.tv/docs/api/reference/#get-users), [WebSocket event handling](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/), [chat authorization](https://dev.twitch.tv/docs/chat/authenticating/), and [authorization code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/) docs.
+
+## Configuration
+
+Copy `.env.example` to `.env`. The example contains placeholders and safe local defaults only; keep real credentials in your ignored `.env` file or your hosting provider's secret environment settings.
+
+| Variable | Required | What it does |
+| --- | --- | --- |
+| `PORT` | No | HTTP and overlay WebSocket port. Defaults to `3000`; the host can set this automatically. |
+| `DEV_MODE` | No | Set to `true` to enable `POST /simulate`; use `false` for a public production deployment. |
+| `DEMO` | No | Set to `true` to play automatically with fake chatters. When enabled, the server does not start the Twitch connection. |
+| `CHANNEL_A_NAME` | No | Display name shown for Channel A (defaults to `Kingdom A`). |
+| `CHANNEL_B_NAME` | No | Display name shown for Channel B (defaults to `Kingdom B`). |
+| `TWITCH_CLIENT_ID` | Needed for Twitch chat and token auth | Client ID for your Twitch Developer application. |
+| `TWITCH_CLIENT_SECRET` | Needed for Twitch token auth/refresh | Client secret for that same application. Treat as a secret. |
+| `TWITCH_REDIRECT_URI` | Needed for `npm run auth` | OAuth callback URL. Local default: `http://localhost:3001/callback`; it must exactly match the redirect URL registered in your Twitch application. |
+| `TWITCH_USER_TOKEN` | Needed for Twitch chat | User access token generated by `npm run auth`. Do not commit it. |
+| `TWITCH_REFRESH_TOKEN` | Recommended for Twitch chat | Refresh token generated with the access token; used to refresh an expired access token. Do not commit it. |
+| `TWITCH_CHANNEL_A_LOGIN` | Needed for Twitch chat unless A ID override is set | Twitch login for Channel A, without `@`. The server resolves it to an ID using the authorized user token. |
+| `TWITCH_CHANNEL_B_LOGIN` | Needed for Twitch chat unless B ID override is set | Twitch login for Channel B, without `@`. The server resolves it to an ID using the authorized user token. |
+| `TWITCH_CHANNEL_A_ID` | Optional override | Numeric Twitch user ID for Channel A. If set, it takes precedence over the A login. |
+| `TWITCH_CHANNEL_B_ID` | Optional override | Numeric Twitch user ID for Channel B. If set, it takes precedence over the B login. |
 
 ## Run locally
 
-1. Copy `.env.example` to `.env` and fill in the Twitch app client ID and secret, plus `TWITCH_CHANNEL_A_LOGIN` and `TWITCH_CHANNEL_B_LOGIN` with the channels' Twitch login names (without `@`). Numeric `TWITCH_CHANNEL_A_ID` and `TWITCH_CHANNEL_B_ID` values are optional overrides. The `.env` file is ignored by Git.
-2. In the Twitch developer console, add `http://localhost:3001/callback` as an OAuth redirect URL.
-3. Install and authorize:
+### Windows (PowerShell)
 
-   ```sh
+1. Install Node.js 20 or newer and Git.
+2. In PowerShell, go to the project folder and install dependencies:
+
+   ```powershell
+   Copy-Item .env.example .env
    npm install
-   npm run auth
    ```
 
-   Open the URL printed by the auth helper and approve `user:read:chat`. It saves access and refresh tokens to `.env`. The server refreshes an expired access token when Twitch returns 401. If Twitch revokes the authorization or a hosted instance restarts after rotating its refresh token, run the helper again and update the host's environment variables.
-4. Start the server:
+3. Edit `.env` with a text editor. Set both channel names and broadcaster logins. To test without Twitch, leave Twitch credentials empty, set `DEMO=true`, and skip token authorization.
+4. To connect real chats, follow [Authorize Twitch chat](#authorize-twitch-chat) below.
+5. Start the server and open the overlay:
+
+   ```powershell
+   npm start
+   ```
+
+   Visit `http://localhost:3000/overlay`.
+
+### macOS (Terminal)
+
+1. Install Node.js 20 or newer (for example, using the official Node.js installer) and Git.
+2. In Terminal, go to the project folder and install dependencies:
+
+   ```sh
+   cp .env.example .env
+   npm install
+   ```
+
+3. Edit `.env` with a text editor. Set both channel names and broadcaster logins. To test without Twitch, leave Twitch credentials empty, set `DEMO=true`, and skip token authorization.
+4. To connect real chats, follow [Authorize Twitch chat](#authorize-twitch-chat) below.
+5. Start the server and open the overlay:
 
    ```sh
    npm start
    ```
 
-5. Open `http://localhost:3000/overlay`. Both streamers can use the same URL when the server is deployed and publicly reachable.
+   Visit `http://localhost:3000/overlay`.
 
-The app uses Twitch EventSub WebSocket at `wss://eventsub.wss.twitch.tv/ws`. On startup, after the user token is available, it calls Twitch Helix Get Users (`GET https://api.twitch.tv/helix/users?login=...`) with that token to resolve any configured broadcaster logins to numeric user IDs. A configured numeric ID overrides its matching login. It then creates a `channel.chat.message` subscription for each broadcaster through `POST https://api.twitch.tv/helix/eventsub/subscriptions`, using the user ID returned for the token owner. Keepalive silence is timed out, reconnect migration URLs are followed as supplied, and ordinary disconnects reconnect and recreate the two subscriptions. See Twitch's [Get Users reference](https://dev.twitch.tv/docs/api/reference/#get-users), [WebSocket handling guide](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/), [chat subscription requirements](https://dev.twitch.tv/docs/chat/authenticating/), and [authorization code flow](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/).
+### Authorize Twitch chat
+
+1. Create an application in the [Twitch Developer Console](https://dev.twitch.tv/console/apps). Add the exact value of `TWITCH_REDIRECT_URI` (normally `http://localhost:3001/callback`) to its OAuth Redirect URLs.
+2. Put the app's client ID and client secret into `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in `.env`. Set `TWITCH_CHANNEL_A_LOGIN` and `TWITCH_CHANNEL_B_LOGIN` to the channels' login names. Numeric channel IDs are optional overrides.
+3. Run:
+
+   ```sh
+   npm run auth
+   ```
+
+4. Open the authorization URL printed in the terminal and approve the requested `user:read:chat` access. Twitch redirects to the local callback; the helper exchanges the authorization code and writes `TWITCH_USER_TOKEN` and `TWITCH_REFRESH_TOKEN` into `.env`.
+5. Run `npm start`. The server uses the user token to look up the broadcaster IDs and subscribe to chat for both channels. The token owner must be authorized to read chat from both channels under Twitch's chat subscription rules.
+
+The OAuth helper listens on the callback host/port from `TWITCH_REDIRECT_URI`, so run it on the computer where the callback resolves to localhost. It uses a random OAuth state value to validate the callback.
 
 ## Test and simulate
+
+Run the test suite:
 
 ```sh
 npm test
 ```
 
-With `DEV_MODE=true`, simulate messages without Twitch:
+For self-running demo playback, set `DEMO=true` and restart the server. For manual simulated commands, set `DEV_MODE=true` and `DEMO=false`, start the server, then send a request:
 
 ```sh
 curl -X POST http://localhost:3000/simulate \
@@ -44,35 +131,44 @@ curl -X POST http://localhost:3000/simulate \
   -d '{"side":"A","userName":"Ada","message":"!attack"}'
 ```
 
-Set `side` to `A` or `B` and use `!build` or `!attack`. The endpoint is disabled unless dev mode is enabled. `GET /state` returns a JSON snapshot and `GET /health` is a health check.
+Use `side` `A` or `B` and message `!build` or `!attack`. `GET /state` returns a JSON snapshot and `GET /health` is a health check. The root path `/` redirects to `/overlay`.
 
-## OBS setup
+## Add the overlay to OBS
 
-1. Add a **Browser** source in OBS.
-2. Set the URL to `https://YOUR-HOST/overlay` (or the local URL while developing).
-3. Set width to **1920** and height to **1080**. The page background is transparent; enable OBS browser-source transparency if your OBS version exposes that option.
-4. Both streamers use the exact same deployed URL so they receive the same server state.
+1. Start the app locally or deploy it, then add a **Browser** source in OBS.
+2. Set the URL to `http://localhost:3000/overlay` locally, or the deployed URL ending in `/overlay`.
+3. Set width to **1920** and height to **1080**. The default compact layout is a transparent bar fixed to the bottom; the rest of the canvas remains transparent. Use `?layout=full` for the larger battlefield layout.
+4. Keep the page transparent in the Browser source. Both streamers should use the same deployed overlay URL to view the same game state.
 
-The default `/overlay` view is a transparent, compact HUD along the bottom edge, with both castles, HP bars, current top chatters, a five-action battle feed, and the round clock. Use `/overlay?layout=full` for the larger battlefield layout. The winner card appears over the battle while showing both channel leaderboards.
+## Deploy on Render
 
-Set `CHANNEL_A_NAME` and `CHANNEL_B_NAME` in `.env` to the names you want displayed. To play or record without Twitch, set `DEMO=true`; generated chatters will issue build and attack commands using the regular game logic. Set `DEMO=false` to connect to Twitch.
+1. Push the repository to GitHub and create a **Web Service** in the [Render Dashboard](https://dashboard.render.com/), connected to the repository.
+2. Choose the Node runtime, set the build command to `npm install`, and set the start command to `npm start`. Select a free instance for a demo or hobby deployment.
+3. In the service's **Environment** settings, add the production values from the configuration table. Set `DEV_MODE=false`, `DEMO=false`, channel display names, and both channel logins. Add `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `TWITCH_USER_TOKEN`, and `TWITCH_REFRESH_TOKEN` for Twitch chat. Do not set `PORT`; Render supplies it.
+4. Authorize the Twitch token locally with `npm run auth`, then copy the generated token values into Render's environment settings. The default local callback URI is only needed by the local auth helper; it does not need to point at the hosted service.
+5. Deploy and share `https://YOUR-SERVICE.onrender.com/overlay` with both streamers. For a larger layout, append `?layout=full`.
 
-## Free hosting (Render)
+Render web services support inbound WebSockets and outbound WebSockets. Free web services spin down after 15 minutes without inbound HTTP traffic or WebSocket messages; the next request/connection can take about a minute to wake the service. A spin-down, restart, or deploy loses local filesystem changes, and this game keeps its state in memory, so an active round resets if the service restarts. Render also may interrupt WebSocket connections during restarts/deploys. See [Render free service limits](https://render.com/docs/free) and [Render WebSockets](https://render.com/docs/websocket).
 
-1. Push this repo to GitHub, then create a **Web Service** on [Render](https://render.com/).
-2. Select the free instance plan. Set the build command to `npm install` and the start command to `npm start`.
-3. Add the variables from `.env.example` in the Render service's **Environment** settings. Set `DEV_MODE=false` in production.
-4. Deploy, then share `https://YOUR-SERVICE.onrender.com/overlay` with both streamers.
+## Known limits
 
-Render web services accept public WebSocket connections and can open outbound WebSockets, which this app needs for the OBS overlays and Twitch EventSub. Free services can spin down after 15 minutes without inbound traffic or WebSocket messages and may restart; their local filesystem is ephemeral. This is suitable for a hackathon demo, but a restart resets the in-memory round, and a rotated refresh token may need to be updated in the service settings. See Render's [free service limits](https://render.com/docs/free) and [WebSocket guide](https://render.com/docs/websocket).
+- The game state and round history are held in server memory; they are not persisted across restarts, deploys, or free-service spin-downs.
+- A sleeping free host adds cold-start delay. If both streamers connect at once after inactivity, allow time for the service to wake.
+- Twitch access tokens expire. The server attempts to refresh them when needed, but Twitch can rotate the refresh token; if authorization is revoked or the stored token stops working, run `npm run auth` again and update the local or Render environment values.
+- Twitch chat access depends on the authorizing account having the required permissions for both channels, plus correct logins and an approved Developer application.
+- This is a single-process, in-memory game server intended for a hackathon demo. It does not coordinate state across multiple server instances.
+
+## How Codex was used
+
+In this Codex thread, the project was built and iterated in this repository as a shared two-channel Castle Siege: game rules and tests, the Node server and Twitch EventSub connection, the OAuth helper, `/simulate` and demo modes, and the OBS overlay. Follow-up work refined compact and full layouts, added live action and leaderboard views, castle and command effects, round winner/recap flow, login-based broadcaster ID lookup, and the root redirect. Browser screenshots and user-provided screenshots were used to find and correct overlay sizing and feed layout issues. The tests were rerun during implementation to check the game logic and later recap behavior.
 
 ## Project layout
 
 ```text
-src/game.js       Game state and command rules
-src/server.js     HTTP API, overlay hosting, WebSocket broadcasts
-src/twitch.js     Twitch EventSub WebSocket and subscriptions
+src/game.js       Game state, command rules, scoring, and round recap
+src/server.js     HTTP API, overlay hosting, demo loop, and WebSocket broadcasts
+src/twitch.js     Twitch EventSub WebSocket and chat subscriptions
 scripts/auth.js   Local authorization-code token helper
 public/           OBS overlay page, styles, and live rendering
-test/             Game logic tests
+test/             Game logic and Twitch integration tests
 ```

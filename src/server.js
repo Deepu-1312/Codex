@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
-import { applyCommand, createGame, snapshot, startNextRound, tick } from './game.js';
+import { applyCommand, createGame, snapshot, startNextRound, startRecap, tick } from './game.js';
 import { startTwitch } from './twitch.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -16,6 +16,7 @@ const game = createGame({ channelNames: {
 const clients = new Set();
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
+  if (url.pathname === '/') { response.writeHead(302, { Location: '/overlay' }); response.end(); return; }
   if (url.pathname === '/health') { response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ ok: true })); return; }
   if (url.pathname === '/state') { response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(snapshot(game))); return; }
   if (url.pathname === '/simulate' && request.method === 'POST') {
@@ -53,12 +54,14 @@ function broadcast(state = snapshot(game)) {
 game.onChange = broadcast;
 wss.on('connection', (ws) => { clients.add(ws); ws.send(JSON.stringify({ type: 'state', state: snapshot(game) })); ws.on('close', () => clients.delete(ws)); });
 
+let winnerTimer;
 let nextRoundTimer;
 setInterval(() => {
   tick(game);
-  if (game.phase === 'winner' && !nextRoundTimer) {
-    broadcast();
-    nextRoundTimer = setTimeout(() => { nextRoundTimer = null; startNextRound(game); }, 12000);
+  if (game.phase === 'winner' && !winnerTimer && !nextRoundTimer) {
+    winnerTimer = setTimeout(() => { winnerTimer = null; startRecap(game); }, 10000);
+  } else if (game.phase === 'recap' && !nextRoundTimer) {
+    nextRoundTimer = setTimeout(() => { nextRoundTimer = null; startNextRound(game); }, 10000);
   }
 }, 250);
 
@@ -83,6 +86,6 @@ if (process.env.DEMO === 'true') {
     .catch((error) => console.error(`Twitch startup failed: ${error.message}`));
 }
 
-function shutdown() { clearTimeout(nextRoundTimer); server.close(); wss.close(); process.exit(0); }
+function shutdown() { clearTimeout(winnerTimer); clearTimeout(nextRoundTimer); server.close(); wss.close(); process.exit(0); }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
